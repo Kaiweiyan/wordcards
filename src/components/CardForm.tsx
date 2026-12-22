@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { CardInput } from '../data/cards';
 import type { Card, Deck } from '../data/db';
+import { ACCENT_PATTERN } from '../domain/pitch';
 import { wordKey } from '../domain/words';
 import { useAction } from '../lib/useAction';
 import { Dialog } from './Dialog';
@@ -15,7 +16,7 @@ interface Props {
   onClose: () => void;
 }
 
-const empty = { zh: '', term: '', reading: '', hint: '' };
+const empty = { zh: '', term: '', reading: '', hint: '', pos: '', accent: '' };
 
 /** Adding keeps the form open for the next word; editing closes it. */
 export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props) {
@@ -28,6 +29,8 @@ export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props
     () => new Set(cards.filter((c) => c.id !== card?.id).map((c) => wordKey(deck.lang, c))),
     [cards, card, deck.lang],
   );
+  const posListId = useId();
+  const usedPos = useMemo(() => [...new Set(cards.flatMap((c) => c.pos ?? []))], [cards]);
   const ready = input.zh.trim() !== '' && input.term.trim() !== '';
   const repeated = ready && keys.has(wordKey(deck.lang, input));
 
@@ -35,8 +38,8 @@ export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props
     e.preventDefault();
     if (!ready) return;
     void run(async () => {
-      const { zh, term, reading, hint } = input;
-      await onSave({ zh, term, reading, hint });
+      const { zh, term, reading, hint, pos, accent } = input;
+      await onSave({ zh, term, reading, hint, pos, accent });
       if (card) return onClose();
       setAdded(term.trim());
       setInput(empty);
@@ -67,6 +70,27 @@ export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props
             <input lang={deck.lang} autoCapitalize="off" {...field('reading')} />
           </label>
         )}
+        {(deck.lang === 'ja' || input.accent) && (
+          <label className="field">
+            重音（選填）
+            <input
+              inputMode="decimal"
+              placeholder="例如 0 或 1,0"
+              pattern={ACCENT_PATTERN}
+              title="請填數字，兩種以上用逗號分隔，例如 1,0"
+              {...field('accent')}
+            />
+          </label>
+        )}
+        <label className="field">
+          詞性（選填）
+          <input list={posListId} {...field('pos')} />
+          <datalist id={posListId}>
+            {usedPos.map((pos) => (
+              <option key={pos} value={pos} />
+            ))}
+          </datalist>
+        </label>
         <label className="field">
           提示（選填）
           <input {...field('hint')} />

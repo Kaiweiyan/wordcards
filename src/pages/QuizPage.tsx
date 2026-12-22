@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { LangTag } from '../components/LangTag';
 import { PageHeader } from '../components/PageHeader';
+import { Pitch } from '../components/Pitch';
 import { RatingBar } from '../components/RatingBar';
 import { Ring } from '../components/Ring';
 import { endQuiz, finishIfDone, getQuizState, rateCard, undoRating } from '../data/quizzes';
@@ -137,14 +138,19 @@ function QuizCard({ state }: { state: Extract<QuizState, { step: 'card' }> }) {
             <span className="question-zh fit" style={fit(card.zh)}>
               {card.zh}
             </span>
+            {card.pos && <span className="question-pos">{card.pos}</span>}
             {card.hint && <span className="question-hint">提示：{card.hint}</span>}
           </span>
           <span className="answer" aria-live="polite">
             {showAnswer ? (
               <span className="answer-text" lang={card.deck.lang}>
-                {card.reading && <span className="answer-reading">{card.reading}</span>}
+                {card.reading && (
+                  <span className="answer-reading">
+                    <Pitch text={card.reading} accent={card.accent} />
+                  </span>
+                )}
                 <span className="answer-term fit" style={fit(card.term)}>
-                  {card.term}
+                  <Pitch text={card.term} accent={card.reading ? undefined : card.accent} />
                 </span>
               </span>
             ) : (

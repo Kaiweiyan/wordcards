@@ -14,6 +14,7 @@
   --on-accent: light-dark(#ffffff, #06211c);
   --accent-soft: light-dark(#d3e8e2, #17393a);
   --danger: light-dark(#ad2b2b, #ff9d95);
+  --pitch: light-dark(#ad2b2b, #ff9d95);
   --on-danger: light-dark(#ffffff, #330a08);
   --steel: light-dark(#7c8d91, #a9bbbd);
   --shade: light-dark(rgb(19 38 42 / 0.12), rgb(0 0 0 / 0.45));
@@ -1023,6 +1024,38 @@ a {
 /* As large as the width allows; --width comes from QuizPage. */
 .fit {
   font-size: clamp(1.25rem, 100cqi / (var(--width) * 0.57), 3.75rem);
+}
+
+/* A line over the high part of a Japanese word, with a hook where the voice drops */
+.pitch-high {
+  position: relative;
+  /* Clear of the letters, or the hook turns か into が. */
+  padding-top: 0.2em;
+  border-top: 0.09em solid var(--pitch);
+}
+
+.pitch-drop::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 0.22em;
+  border-right: 0.09em solid var(--pitch);
+}
+
+.pitch-number {
+  margin-inline-start: 0.25em;
+  color: var(--pitch);
+  font-size: 0.75em;
+  font-weight: 600;
+}
+
+.question-pos {
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
 }
 
 .question-hint {

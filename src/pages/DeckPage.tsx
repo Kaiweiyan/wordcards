@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../components/Dialog';
 import { LangTag } from '../components/LangTag';
 import { LevelSummary } from '../components/LevelSummary';
 import { PageHeader } from '../components/PageHeader';
+import { Pitch } from '../components/Pitch';
 import { addCards, deleteCard, editCard, listCards, searchCards } from '../data/cards';
 import type { Card } from '../data/db';
 import { deleteDeck, editDeck, getDeck } from '../data/decks';
@@ -108,11 +109,17 @@ export function DeckPage() {
                   <button type="button" onClick={() => setOpen({ type: 'edit-card', card })}>
                     <span className="word-zh">
                       {card.zh}
-                      {card.hint && <small>{card.hint}</small>}
+                      {(card.pos || card.hint) && (
+                        <small>{[card.pos, card.hint].filter(Boolean).join('・')}</small>
+                      )}
                     </span>
                     <span className="word-term" lang={deck.lang}>
-                      {card.reading && <small>{card.reading}</small>}
-                      {card.term}
+                      {card.reading && (
+                        <small>
+                          <Pitch text={card.reading} accent={card.accent} />
+                        </small>
+                      )}
+                      <Pitch text={card.term} accent={card.reading ? undefined : card.accent} />
                     </span>
                     <span className={level ? `word-level level-${level}` : 'word-level'}>
                       {level ? ratingNames[level] : '未測驗'}

@@ -26,6 +26,10 @@ export interface Card extends SyncFields {
   term: string;
   reading?: string;
   hint?: string;
+  /** part of speech */
+  pos?: string;
+  /** Japanese pitch accent, such as `0` or `1,0` */
+  accent?: string;
   createdAt: number;
 }
 

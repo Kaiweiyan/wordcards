@@ -230,3 +230,36 @@ test('a new deck starts with the language it is added from', async () => {
   await user.click(await screen.findByRole('button', { name: '新增' }));
   expect(screen.getByLabelText('語言')).toHaveValue('fr');
 });
+
+test('part of speech shows with the question, pitch accent only with the answer', async () => {
+  const id = await addDeck({ name: 'N4', lang: 'ja', showReading: true });
+  const { user, router } = open(`/decks/${id}`);
+  await user.click(await screen.findByRole('button', { name: '新增單字' }));
+  await user.type(screen.getByLabelText('中文'), '城鎮');
+  await user.type(screen.getByLabelText('單字'), '町');
+  await user.type(screen.getByLabelText(/^讀音/), 'まち');
+  await user.type(screen.getByLabelText(/^詞性/), '名詞');
+  await user.type(screen.getByLabelText(/^重音/), 'x{Enter}');
+  expect(await listCards(id)).toHaveLength(0);
+  await user.clear(screen.getByLabelText(/^重音/));
+  await user.type(screen.getByLabelText(/^重音/), '２{Enter}');
+  await screen.findByText('已新增「町」，可以繼續輸入');
+  expect((await listCards(id))[0]).toMatchObject({ pos: '名詞', accent: '2' });
+  await user.click(screen.getByRole('button', { name: '完成' }));
+  expect(await screen.findByRole('button', { name: /町/ })).toHaveTextContent('城鎮名詞まち2町');
+
+  await startQuiz([id]);
+  await act(() => router.navigate('/quiz'));
+  const card = await screen.findByRole('button', { name: /城鎮/ });
+  expect(card).toHaveTextContent('名詞');
+  expect(card).not.toHaveTextContent('2');
+  await user.click(card);
+  expect(card).toHaveTextContent('まち2町');
+});
+
+test('pitch accent is only asked for Japanese', async () => {
+  const { user } = open(`/decks/${await spanishDeck('uno')}`);
+  await user.click(await screen.findByRole('button', { name: /uno/ }));
+  expect(screen.getByLabelText(/^詞性/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/^重音/)).not.toBeInTheDocument();
+});

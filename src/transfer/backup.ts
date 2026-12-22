@@ -50,6 +50,8 @@ const fields: Record<TableName, Record<string, (value: unknown) => boolean>> = (
       term: text,
       reading: optional(text),
       hint: optional(text),
+      pos: optional(text),
+      accent: optional(text),
       createdAt: time,
     },
     setting: { value: (v) => v !== undefined },
