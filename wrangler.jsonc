@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The name is part of the URL that every device's data is tied to. Never change it.
+  "name": "wordcards",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Page navigations get index.html; every other path without a file goes to the Worker. Do not add
+  // run_worker_first: missing scripts would then get index.html too, and the service worker would
+  // save it as a broken app.
+  "assets": {
+    "not_found_handling": "single-page-application",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wordcards",
+      "database_id": "9b8af199-8183-4add-908e-8ca512b066ed",
+      "migrations_dir": "migrations",
+    },
+  ],
+}
