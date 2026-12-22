@@ -1,0 +1,94 @@
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import type { CardInput } from '../data/cards';
+import type { Card, Deck } from '../data/db';
+import { wordKey } from '../domain/words';
+import { useAction } from '../lib/useAction';
+import { Dialog } from './Dialog';
+
+interface Props {
+  deck: Deck;
+  card?: Card;
+  /** the words already in the deck, to warn about repeats */
+  cards: Card[];
+  onSave: (input: CardInput) => Promise<unknown>;
+  onDelete?: () => void;
+  onClose: () => void;
+}
+
+const empty = { zh: '', term: '', reading: '', hint: '' };
+
+/** Adding keeps the form open for the next word; editing closes it. */
+export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props) {
+  const [input, setInput] = useState({ ...empty, ...card });
+  const [added, setAdded] = useState('');
+  const first = useRef<HTMLInputElement>(null);
+  const { run, busy, error } = useAction();
+
+  const keys = useMemo(
+    () => new Set(cards.filter((c) => c.id !== card?.id).map((c) => wordKey(deck.lang, c))),
+    [cards, card, deck.lang],
+  );
+  const ready = input.zh.trim() !== '' && input.term.trim() !== '';
+  const repeated = ready && keys.has(wordKey(deck.lang, input));
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!ready) return;
+    void run(async () => {
+      const { zh, term, reading, hint } = input;
+      await onSave({ zh, term, reading, hint });
+      if (card) return onClose();
+      setAdded(term.trim());
+      setInput(empty);
+      first.current?.focus();
+    });
+  }
+
+  const field = (name: keyof typeof empty) => ({
+    value: input[name],
+    onChange: (e: { target: { value: string } }) => setInput({ ...input, [name]: e.target.value }),
+    autoComplete: 'off',
+  });
+
+  return (
+    <Dialog title={card ? '編輯單字' : '新增單字'} onClose={onClose}>
+      <form className="form" onSubmit={submit}>
+        <label className="field">
+          中文
+          <input ref={first} {...field('zh')} autoFocus={!card} />
+        </label>
+        <label className="field">
+          單字
+          <input lang={deck.lang} autoCapitalize="off" spellCheck={false} {...field('term')} />
+        </label>
+        {(deck.showReading || input.reading) && (
+          <label className="field">
+            讀音（選填）
+            <input lang={deck.lang} autoCapitalize="off" {...field('reading')} />
+          </label>
+        )}
+        <label className="field">
+          提示（選填）
+          <input {...field('hint')} />
+        </label>
+        <p className="form-status" role="status">
+          {repeated ? '這個單字集已經有相同的單字' : added && `已新增「${added}」，可以繼續輸入`}
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <div className="dialog-actions">
+          {onDelete && (
+            <button type="button" className="btn btn-danger-quiet push" onClick={onDelete}>
+              刪除
+            </button>
+          )}
+          <button type="button" className="btn" onClick={onClose}>
+            {card ? '取消' : '完成'}
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !ready}>
+            {card ? '儲存' : '新增'}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
