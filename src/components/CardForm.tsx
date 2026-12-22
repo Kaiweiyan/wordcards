@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { CardInput } from '../data/cards';
 import type { Card, Deck } from '../data/db';
+import { hasConjugation, persons } from '../domain/conjugation';
 import { ACCENT_PATTERN } from '../domain/pitch';
 import { wordKey } from '../domain/words';
 import { useAction } from '../lib/useAction';
@@ -21,6 +22,7 @@ const empty = { zh: '', term: '', reading: '', hint: '', pos: '', accent: '' };
 /** Adding keeps the form open for the next word; editing closes it. */
 export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props) {
   const [input, setInput] = useState({ ...empty, ...card });
+  const [forms, setForms] = useState(card?.forms ?? []);
   const [added, setAdded] = useState('');
   const first = useRef<HTMLInputElement>(null);
   const { run, busy, error } = useAction();
@@ -39,10 +41,11 @@ export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props
     if (!ready) return;
     void run(async () => {
       const { zh, term, reading, hint, pos, accent } = input;
-      await onSave({ zh, term, reading, hint, pos, accent });
+      await onSave({ zh, term, reading, hint, pos, accent, forms });
       if (card) return onClose();
       setAdded(term.trim());
       setInput(empty);
+      setForms([]);
       first.current?.focus();
     });
   }
@@ -91,6 +94,27 @@ export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props
             ))}
           </datalist>
         </label>
+        {(hasConjugation(deck.lang) || card?.forms) && (
+          <details open={card?.forms !== undefined}>
+            <summary>人稱變化（動詞選填）</summary>
+            <div className="form-persons">
+              {persons.map((person, i) => (
+                <label key={person} className="field" lang={deck.lang}>
+                  {person}
+                  <input
+                    autoCapitalize="off"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={forms[i] ?? ''}
+                    onChange={(e) =>
+                      setForms(persons.map((_, j) => (j === i ? e.target.value : (forms[j] ?? ''))))
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
         <label className="field">
           提示（選填）
           <input {...field('hint')} />

@@ -30,6 +30,8 @@ export interface Card extends SyncFields {
   pos?: string;
   /** Japanese pitch accent, such as `0` or `1,0` */
   accent?: string;
+  /** Spanish present tense, in the order of `persons` */
+  forms?: string[];
   createdAt: number;
 }
 

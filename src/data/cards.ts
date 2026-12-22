@@ -1,9 +1,10 @@
+import { cleanForms } from '../domain/conjugation';
 import { cleanAccent } from '../domain/pitch';
 import { normalize } from '../domain/words';
 import { db, type Card, type Deck } from './db';
 import { changeRecord, putRecords } from './records';
 
-export type CardInput = Pick<Card, 'zh' | 'term' | 'reading' | 'hint' | 'pos' | 'accent'>;
+export type CardInput = Pick<Card, 'zh' | 'term' | 'reading' | 'hint' | 'pos' | 'accent' | 'forms'>;
 
 /** Cards of one deck that are not deleted, oldest first. The caller checks the deck itself. */
 export async function listCards(deckId: string): Promise<Card[]> {
@@ -29,6 +30,7 @@ const clean = (input: CardInput): CardInput => ({
   hint: input.hint?.trim() || undefined,
   pos: input.pos?.trim() || undefined,
   accent: cleanAccent(input.accent),
+  forms: cleanForms(input.forms),
 });
 
 export async function addCards(deckId: string, inputs: CardInput[]): Promise<void> {

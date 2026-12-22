@@ -859,10 +859,13 @@ a {
 
 .quiz {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  /* A long card scrolls inside itself, so the buttons stay in reach. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 1.75rem;
   max-width: 36rem;
   height: 100dvh;
+  /* The tilted cards underneath must not make the page scroll. */
+  overflow-y: clip;
   min-height: 27rem;
   margin: 0 auto;
   padding: calc(0.75rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right))
@@ -913,6 +916,7 @@ a {
   --hole-y: 2.25rem;
   position: relative;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   max-height: 40rem;
 }
 
@@ -1024,6 +1028,50 @@ a {
 /* As large as the width allows; --width comes from QuizPage. */
 .fit {
   font-size: clamp(1.25rem, 100cqi / (var(--width) * 0.57), 3.75rem);
+}
+
+/* Singular on the left, plural on the right */
+.conjugation,
+.form-persons {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+}
+
+.conjugation {
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.5rem;
+  text-align: start;
+  /* Large text still has to fit two columns. */
+  font-size: min(1rem, 6.2cqi);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* A form stays in one piece; when it is too long, the person goes above it. */
+.conjugation b {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.conjugation small {
+  font-size: 0.875em;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.form-persons {
+  grid-auto-columns: 1fr;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+summary {
+  min-height: 2.75rem;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* A line over the high part of a Japanese word, with a hook where the voice drops */

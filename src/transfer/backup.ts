@@ -40,7 +40,7 @@ const fields: Record<TableName, Record<string, (value: unknown) => boolean>> = (
   const text = (v: unknown) => typeof v === 'string';
   const time = (v: unknown) => Number.isFinite(v);
   const flag = (v: unknown) => typeof v === 'boolean';
-  const ids = (v: unknown) => Array.isArray(v) && v.every(text);
+  const texts = (v: unknown) => Array.isArray(v) && v.every(text);
   const optional = (check: (v: unknown) => boolean) => (v: unknown) => v === undefined || check(v);
   return {
     deck: { name: text, lang: text, showReading: flag, createdAt: time },
@@ -52,14 +52,15 @@ const fields: Record<TableName, Record<string, (value: unknown) => boolean>> = (
       hint: optional(text),
       pos: optional(text),
       accent: optional(text),
+      forms: optional(texts),
       createdAt: time,
     },
     setting: { value: (v) => v !== undefined },
-    quiz: { cardIds: ids, startedAt: time, endedAt: optional(time) },
+    quiz: { cardIds: texts, startedAt: time, endedAt: optional(time) },
     round: {
       quizId: text,
       number: time,
-      cardIds: ids,
+      cardIds: texts,
       startedAt: time,
       finishedAt: optional(time),
     },

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { addCards, listCards } from '../data/cards';
+import { addCards, deleteCard, listCards } from '../data/cards';
 import { db } from '../data/db';
 import { addDeck, deleteDeck, listDecks } from '../data/decks';
 import { rateCard, startQuiz } from '../data/quizzes';
@@ -262,4 +262,35 @@ test('pitch accent is only asked for Japanese', async () => {
   await user.click(await screen.findByRole('button', { name: /uno/ }));
   expect(screen.getByLabelText(/^詞性/)).toBeInTheDocument();
   expect(screen.queryByLabelText(/^重音/)).not.toBeInTheDocument();
+});
+
+test('a Spanish verb keeps its six forms and shows them with the answer', async () => {
+  const id = await spanishDeck('hablar', 'mesa');
+  const { user, router } = open(`/decks/${id}`);
+  await user.click(await screen.findByRole('button', { name: /hablar/ }));
+  await user.click(screen.getByText(/^人稱變化/));
+  await user.type(screen.getByLabelText('yo'), ' hablo ');
+  await user.type(screen.getByLabelText('vosotros'), 'habláis');
+  await user.click(screen.getByRole('button', { name: '儲存' }));
+  await waitFor(async () =>
+    expect((await listCards(id))[0].forms).toEqual(['hablo', '', '', '', 'habláis', '']),
+  );
+  expect((await listCards(id))[1].forms).toBeUndefined();
+
+  await deleteCard((await listCards(id))[1].id);
+  await startQuiz([id]);
+  await act(() => router.navigate('/quiz'));
+  const card = await screen.findByRole('button', { name: /中hablar/ });
+  expect(card).not.toHaveTextContent('hablo');
+  await user.click(card);
+  expect(card).toHaveTextContent('yo hablo');
+  expect(card).toHaveTextContent('vosotros habláis');
+
+  // Emptying every form removes them.
+  await act(() => router.navigate(`/decks/${id}`));
+  await user.click(await screen.findByRole('button', { name: /hablar/ }));
+  await user.clear(screen.getByLabelText('yo'));
+  await user.clear(screen.getByLabelText('vosotros'));
+  await user.click(screen.getByRole('button', { name: '儲存' }));
+  await waitFor(async () => expect((await listCards(id))[0].forms).toBeUndefined());
 });

@@ -9,6 +9,7 @@ import { RatingBar } from '../components/RatingBar';
 import { Ring } from '../components/Ring';
 import { endQuiz, finishIfDone, getQuizState, rateCard, undoRating } from '../data/quizzes';
 import type { QuizState } from '../data/quizzes';
+import { persons } from '../domain/conjugation';
 import { countRatings } from '../domain/stats';
 import { ratingNames, RATINGS, type Rating } from '../domain/types';
 import { useAction } from '../lib/useAction';
@@ -152,6 +153,15 @@ function QuizCard({ state }: { state: Extract<QuizState, { step: 'card' }> }) {
                 <span className="answer-term fit" style={fit(card.term)}>
                   <Pitch text={card.term} accent={card.reading ? undefined : card.accent} />
                 </span>
+                {card.forms && (
+                  <span className="conjugation">
+                    {persons.map((person, i) => (
+                      <span key={person}>
+                        <small>{person}</small> <b>{card.forms?.[i] || '—'}</b>
+                      </span>
+                    ))}
+                  </span>
+                )}
               </span>
             ) : (
               <span className="answer-cover">點卡片看答案</span>
