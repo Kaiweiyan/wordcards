@@ -6,7 +6,7 @@ import { CardForm } from '../components/CardForm';
 import { DeckForm } from '../components/DeckForm';
 import { ConfirmDialog } from '../components/Dialog';
 import { LangTag } from '../components/LangTag';
-import { LevelSummary } from '../components/LevelSummary';
+import { LevelFilter, type LevelChoice } from '../components/LevelSummary';
 import { PageHeader } from '../components/PageHeader';
 import { Pitch } from '../components/Pitch';
 import { addCards, deleteCard, editCard, listCards, searchCards } from '../data/cards';
@@ -26,12 +26,17 @@ export function DeckPage() {
   const navigate = useNavigate();
   const { run, error } = useAction();
   const [query, setQuery] = useState('');
+  const [chosen, setChosen] = useState<LevelChoice[]>([]);
   const [open, setOpen] = useState<Open>();
   const data = useLiveQuery(async () => {
     const deck = await getDeck(deckId);
     return { deck, cards: deck ? await listCards(deckId) : [], levels: await getLevels() };
   }, [deckId]);
-  const shown = useMemo(() => searchCards(data?.cards ?? [], query), [data, query]);
+  const shown = useMemo(() => {
+    const found = searchCards(data?.cards ?? [], query);
+    if (chosen.length === 0) return found;
+    return found.filter((c) => chosen.includes(data?.levels.get(c.id) ?? 0));
+  }, [data, query, chosen]);
 
   if (!data) return null;
   const { deck, cards, levels } = data;
@@ -62,12 +67,6 @@ export function DeckPage() {
         <LangTag code={deck.lang} />
         <span>{cards.length} 個單字</span>
       </div>
-      {cards.length > 0 && (
-        <LevelSummary
-          counts={countRatings(cards.flatMap((c) => levels.get(c.id) ?? []))}
-          total={cards.length}
-        />
-      )}
 
       <div className="toolbar">
         <button
@@ -90,6 +89,12 @@ export function DeckPage() {
         <p className="empty">還沒有單字。可以一個一個新增，或從 Excel 整批貼上。</p>
       ) : (
         <section>
+          <LevelFilter
+            counts={countRatings(cards.flatMap((c) => levels.get(c.id) ?? []))}
+            total={cards.length}
+            chosen={chosen}
+            onChange={setChosen}
+          />
           <label className="search">
             <Search aria-hidden="true" />
             <input
@@ -100,7 +105,11 @@ export function DeckPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          {shown.length === 0 && <p className="empty">沒有符合「{query.trim()}」的單字</p>}
+          {shown.length === 0 && (
+            <p className="empty">
+              {query.trim() ? `沒有符合「${query.trim()}」的單字` : '沒有符合這個熟悉度的單字'}
+            </p>
+          )}
           <ul className="words">
             {shown.map((card) => {
               const level = levels.get(card.id);

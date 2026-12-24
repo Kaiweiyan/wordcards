@@ -226,7 +226,7 @@ test('languages keep their own ticks and quizzes', async () => {
   expect(await screen.findByRole('checkbox', { name: '選取N5' })).toBeChecked();
 });
 
-test('the word list shows how well each word is known', async () => {
+test('the word list shows how well each word is known, and filters by it', async () => {
   const id = await spanishDeck('uno', 'dos');
   const [uno] = await listCards(id);
   await startQuiz('es', [id]);
@@ -234,9 +234,23 @@ test('the word list shows how well each word is known', async () => {
   open(`/decks/${id}`);
   expect(await screen.findByRole('button', { name: /uno/ })).toHaveTextContent('模糊');
   expect(screen.getByRole('button', { name: /dos/ })).toHaveTextContent('未測驗');
-  expect(within(screen.getByRole('list', { name: '熟悉度' })).getByText('模糊')).toHaveTextContent(
-    '模糊 1',
-  );
+  const user = userEvent.setup();
+  const filter = within(screen.getByRole('group', { name: '依熟悉度篩選' }));
+  await user.click(filter.getByRole('checkbox', { name: '模糊 1' }));
+  expect(screen.getByRole('button', { name: /uno/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /dos/ })).not.toBeInTheDocument();
+
+  // Several levels add up, and searching narrows them down.
+  await user.click(filter.getByRole('checkbox', { name: '未測驗 1' }));
+  expect(screen.getByRole('button', { name: /dos/ })).toBeInTheDocument();
+  await user.type(screen.getByRole('searchbox'), 'dos');
+  expect(screen.queryByRole('button', { name: /uno/ })).not.toBeInTheDocument();
+  await user.clear(screen.getByRole('searchbox'));
+  await user.click(filter.getByRole('checkbox', { name: '模糊 1' }));
+  await user.click(filter.getByRole('checkbox', { name: '未測驗 1' }));
+  expect(screen.getByRole('button', { name: /uno/ })).toBeInTheDocument();
+  await user.click(filter.getByRole('checkbox', { name: '很熟 0' }));
+  expect(screen.getByText('沒有符合這個熟悉度的單字')).toBeInTheDocument();
 });
 
 test('a new deck starts with the language it is added from', async () => {
