@@ -322,3 +322,39 @@ test('a Spanish verb keeps its six forms and shows them with the answer', async 
   await user.click(screen.getByRole('button', { name: '儲存' }));
   await waitFor(async () => expect((await listCards(id))[0].forms).toBeUndefined());
 });
+
+test('weak words show their history and can be quizzed on their own', async () => {
+  const id = await spanishDeck('uno', 'dos');
+  const [uno] = await listCards(id);
+  for (const rating of [1, 2] as const) {
+    await startQuiz('es', [id]);
+    const rounds = await db.round.orderBy('id').toArray();
+    const latest = rounds.reduce((a, b) => (b.startedAt >= a.startedAt ? b : a));
+    await rateCard(latest.id, uno.id, rating);
+    await db.round.update(latest.id, { startedAt: 1 });
+  }
+  const { user, router } = open('/languages/es');
+  const link = await screen.findByRole('link', { name: /常錯單字/ });
+  await waitFor(() => expect(link).toHaveTextContent('1 個'));
+  await user.click(link);
+  const word = await screen.findByRole('button', { name: /uno/ });
+  expect(word).toHaveTextContent('2 次中 2 次不熟或模糊');
+  await user.click(word);
+  const dialog = within(await screen.findByRole('dialog', { name: '中uno' }));
+  expect(await dialog.findByText('全部紀錄（2 次）')).toBeInTheDocument();
+  expect(dialog.getAllByRole('listitem', { hidden: true }).map((li) => li.lastChild)).toEqual([
+    expect.objectContaining({ textContent: '模糊' }),
+    expect.objectContaining({ textContent: '不熟' }),
+  ]);
+  await user.click(dialog.getByRole('button', { name: '關閉' }));
+
+  // There is an unfinished quiz, so it asks first.
+  await user.click(screen.getByRole('button', { name: '測驗這些單字' }));
+  await user.click(await screen.findByRole('button', { name: '開始新的' }));
+  await screen.findByRole('heading', { name: /1 \/ 1/ });
+  expect(router.state.location.pathname).toBe('/languages/es/quiz');
+
+  await act(() => router.navigate(`/decks/${id}`));
+  await user.click(await screen.findByRole('button', { name: /dos/ }));
+  expect(await screen.findByText('還沒有測驗紀錄')).toBeInTheDocument();
+});

@@ -149,7 +149,11 @@ async function addRound(quizId: string, number: number, cardIds: string[]): Prom
  * go on. Returns false when the decks hold no words.
  */
 export async function startQuiz(lang: string, deckIds: string[]): Promise<boolean> {
-  const cardIds = await wordsOf(deckIds);
+  return startQuizWith(lang, await wordsOf(deckIds));
+}
+
+/** The same, with chosen words of this language instead of whole decks. */
+export async function startQuizWith(lang: string, cardIds: string[]): Promise<boolean> {
   if (cardIds.length === 0) return false;
   await db.transaction('rw', db.quiz, db.round, db.card, db.deck, async () => {
     for (const quiz of (await quizzesByLang()).get(lang) ?? []) await endQuiz(quiz.id);

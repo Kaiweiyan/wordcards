@@ -6,6 +6,7 @@ import { ACCENT_PATTERN } from '../domain/pitch';
 import { wordKey } from '../domain/words';
 import { useAction } from '../lib/useAction';
 import { Dialog } from './Dialog';
+import { WordHistory } from './WordHistory';
 
 interface Props {
   deck: Deck;
@@ -58,6 +59,7 @@ export function CardForm({ deck, card, cards, onSave, onDelete, onClose }: Props
 
   return (
     <Dialog title={card ? '編輯單字' : '新增單字'} onClose={onClose}>
+      {card && <WordHistory cardId={card.id} />}
       <form className="form" onSubmit={submit}>
         <label className="field">
           中文

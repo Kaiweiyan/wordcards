@@ -7,6 +7,7 @@ import { DeckForm } from '../components/DeckForm';
 import { PageHeader } from '../components/PageHeader';
 import { PickCard } from '../components/PickCard';
 import { StartDock } from '../components/StartDock';
+import { WeakWordsLink } from '../components/WeakWordsLink';
 import { addDeck, summarizeDecks } from '../data/decks';
 import { getQuizState } from '../data/quizzes';
 import { languageName } from '../domain/languages';
@@ -27,6 +28,7 @@ export function LanguagePage() {
     <main className="page page-home">
       <PageHeader title={languageName(lang)} back="/" />
       {quiz && quiz.step !== 'none' && <ContinueQuiz lang={lang} state={quiz} />}
+      {decks.length > 0 && <WeakWordsLink lang={lang} />}
       <section>
         <div className="section-head">
           <h2>單字集</h2>

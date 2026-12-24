@@ -17,7 +17,7 @@ export async function getLevels(): Promise<Ratings> {
 }
 
 /** This card and the same word in other decks: a quiz only shows one of them. */
-async function sameWord(cardId: string): Promise<string[]> {
+export async function sameWord(cardId: string): Promise<string[]> {
   const card = await db.card.get(cardId);
   const deck = card && (await db.deck.get(card.deckId));
   if (!card || !deck) return [cardId];

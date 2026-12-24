@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { PageHeader } from '../components/PageHeader';
 import { RatingBar } from '../components/RatingBar';
+import { WeakWordsLink } from '../components/WeakWordsLink';
 import { getLiveCards } from '../data/cards';
 import { db, type Card } from '../data/db';
 import {
@@ -26,11 +27,12 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
 
 interface Props {
   state: Extract<QuizState, { step: 'finished' }>;
+  lang: string;
   /** the language's page, where the quiz is left to */
   home: string;
 }
 
-export function RoundStats({ state, home }: Props) {
+export function RoundStats({ state, lang, home }: Props) {
   const { quiz, round, ratings } = state;
   const navigate = useNavigate();
   const { run, busy, error } = useAction();
@@ -94,6 +96,8 @@ export function RoundStats({ state, home }: Props) {
           </p>
         )}
       </section>
+
+      <WeakWordsLink lang={lang} />
 
       <section className="panel">
         <h2>複習選定的等級</h2>

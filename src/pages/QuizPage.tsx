@@ -56,7 +56,7 @@ export function QuizPage() {
     );
   }
   if (state.step === 'finished')
-    return <RoundStats key={state.round.id} state={state} home={home} />;
+    return <RoundStats key={state.round.id} state={state} lang={lang} home={home} />;
   return <QuizCard state={state} home={home} />;
 }
 
