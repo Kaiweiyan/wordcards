@@ -864,6 +864,8 @@ a {
   gap: 1.75rem;
   max-width: 36rem;
   height: 100dvh;
+  /* Phones flash a tapped button grey, which is a whole card here. */
+  -webkit-tap-highlight-color: transparent;
   /* The tilted cards underneath must not make the page scroll. */
   overflow-y: clip;
   min-height: 27rem;
