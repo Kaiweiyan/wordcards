@@ -97,9 +97,10 @@ test('refuses a file that is not UTF-8', async () => {
 test('a whole quiz with the keyboard: answer, rate, undo, review, end', async () => {
   await spanishDeck('uno', 'dos');
   const { user, router } = open();
+  await user.click(await screen.findByRole('link', { name: /西班牙文/ }));
   const start = await screen.findByRole('button', { name: '開始測驗' });
   expect(start).toBeDisabled();
-  await user.click(await screen.findByRole('checkbox', { name: '選取西班牙文' }));
+  await user.click(await screen.findByRole('checkbox', { name: '選取西文' }));
   await user.click(start);
 
   await screen.findByRole('heading', { name: /1 \/ 2/ });
@@ -133,30 +134,33 @@ test('a whole quiz with the keyboard: answer, rate, undo, review, end', async ()
   expect((await db.setting.get('reviewLevels'))?.value).toEqual([1, 3]);
 
   await user.click(screen.getByRole('button', { name: '結束測驗' }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/languages/es'));
   expect(await screen.findByText('熟悉度：知道 1、很熟 1')).toBeInTheDocument();
   expect(screen.queryByText('查看本輪統計')).not.toBeInTheDocument();
 });
 
 test('an unfinished quiz can be continued, and is not replaced without asking', async () => {
   const id = await spanishDeck('uno', 'dos');
-  await startQuiz([id]);
+  await startQuiz('es', [id]);
   const { user, router } = open();
+  const language = await screen.findByRole('link', { name: /西班牙文/ });
+  await waitFor(() => expect(language).toHaveTextContent('測驗：第 1 輪，1 / 2'));
+  await user.click(language);
   expect(await screen.findByRole('link', { name: /繼續測驗/ })).toHaveTextContent('1 / 2');
-  await user.click(await screen.findByRole('checkbox', { name: '選取西班牙文' }));
+  await user.click(await screen.findByRole('checkbox', { name: '選取西文' }));
   await user.click(screen.getByRole('button', { name: '開始測驗' }));
   const dialog = await screen.findByRole('dialog', { name: '開始新的測驗？' });
   await user.click(within(dialog).getByRole('button', { name: '取消' }));
   expect(await db.quiz.count()).toBe(1);
   await user.click(screen.getByRole('link', { name: /繼續測驗/ }));
   await screen.findByRole('heading', { name: /1 \/ 2/ });
-  expect(router.state.location.pathname).toBe('/quiz');
+  expect(router.state.location.pathname).toBe('/languages/es/quiz');
 });
 
 test('the round finishes when its last words are deleted elsewhere', async () => {
   const id = await spanishDeck('uno');
-  await startQuiz([id]);
-  open('/quiz');
+  await startQuiz('es', [id]);
+  open('/languages/es/quiz');
   await screen.findByRole('heading', { name: /1 \/ 1/ });
   await act(() => deleteDeck(id));
   await screen.findByRole('heading', { name: '第 1 輪完成' });
@@ -190,32 +194,42 @@ test('theme and text size are kept on this device', async () => {
   expect(localStorage.getItem('theme')).toBe('dark');
 });
 
-test('languages hold decks, and ticks in several languages go into one quiz', async () => {
+test('languages keep their own ticks and quizzes', async () => {
   await spanishDeck('uno');
   await spanishDeck('dos', 'tres');
   const ja = await addDeck({ name: 'N5', lang: 'ja', showReading: true });
   await addCards(ja, [{ zh: '貓', term: '猫' }]);
+  await startQuiz('ja', [ja]);
   const { user } = open();
-  expect(await screen.findByRole('link', { name: /西班牙文/ })).toHaveTextContent(
-    '2 個單字集，3 個單字',
-  );
-  await user.click(screen.getByRole('checkbox', { name: '選取日文' }));
-  await user.click(screen.getByRole('link', { name: /西班牙文/ }));
-  expect(await screen.findAllByRole('checkbox', { name: '選取西文' })).toHaveLength(2);
-  await user.click(screen.getAllByRole('checkbox', { name: '選取西文' })[1]);
-  expect(screen.getByText('2 個單字集，共 3 個單字')).toBeInTheDocument();
+  const spanish = await screen.findByRole('link', { name: /西班牙文/ });
+  expect(spanish).toHaveTextContent('2 個單字集，3 個單字');
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '開始測驗' })).not.toBeInTheDocument();
 
+  await user.click(screen.getByRole('link', { name: /日文/ }));
+  await user.click(await screen.findByRole('checkbox', { name: '選取N5' }));
   await user.click(screen.getByRole('link', { name: '返回' }));
-  expect(await screen.findByRole('checkbox', { name: '選取西班牙文' })).toBePartiallyChecked();
-  expect(screen.getByRole('checkbox', { name: '選取日文' })).toBeChecked();
+  await user.click(await screen.findByRole('link', { name: /西班牙文/ }));
+  await user.click((await screen.findAllByRole('checkbox', { name: '選取西文' }))[1]);
+  expect(screen.getByText('1 個單字集，共 2 個單字')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /繼續測驗/ })).not.toBeInTheDocument();
+
+  // The Japanese quiz is no reason to ask first.
   await user.click(screen.getByRole('button', { name: '開始測驗' }));
-  await screen.findByRole('heading', { name: /1 \/ 3/ });
+  await screen.findByRole('heading', { name: /1 \/ 2/ });
+  await user.click(screen.getByRole('link', { name: /離開測驗/ }));
+  await screen.findByRole('link', { name: /繼續測驗/ });
+  expect(screen.getAllByRole('checkbox', { name: '選取西文' })[1]).not.toBeChecked();
+  await user.click(screen.getByRole('link', { name: '返回' }));
+  await waitFor(() => expect(screen.getAllByText(/^測驗：第 1 輪/)).toHaveLength(2));
+  await user.click(await screen.findByRole('link', { name: /日文/ }));
+  expect(await screen.findByRole('checkbox', { name: '選取N5' })).toBeChecked();
 });
 
 test('the word list shows how well each word is known', async () => {
   const id = await spanishDeck('uno', 'dos');
   const [uno] = await listCards(id);
-  await startQuiz([id]);
+  await startQuiz('es', [id]);
   await rateCard((await db.round.toArray())[0].id, uno.id, 2);
   open(`/decks/${id}`);
   expect(await screen.findByRole('button', { name: /uno/ })).toHaveTextContent('模糊');
@@ -248,8 +262,8 @@ test('part of speech shows with the question, pitch accent only with the answer'
   await user.click(screen.getByRole('button', { name: '完成' }));
   expect(await screen.findByRole('button', { name: /町/ })).toHaveTextContent('城鎮名詞まち2町');
 
-  await startQuiz([id]);
-  await act(() => router.navigate('/quiz'));
+  await startQuiz('ja', [id]);
+  await act(() => router.navigate('/languages/ja/quiz'));
   const card = await screen.findByRole('button', { name: /城鎮/ });
   expect(card).toHaveTextContent('名詞');
   expect(card).not.toHaveTextContent('2');
@@ -278,8 +292,8 @@ test('a Spanish verb keeps its six forms and shows them with the answer', async 
   expect((await listCards(id))[1].forms).toBeUndefined();
 
   await deleteCard((await listCards(id))[1].id);
-  await startQuiz([id]);
-  await act(() => router.navigate('/quiz'));
+  await startQuiz('es', [id]);
+  await act(() => router.navigate('/languages/es/quiz'));
   const card = await screen.findByRole('button', { name: /中hablar/ });
   expect(card).not.toHaveTextContent('hablo');
   await user.click(card);

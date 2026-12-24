@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Change, SyncRequest, SyncResponse } from '../../shared/sync';
 import { addCards, editCard, listCards } from '../data/cards';
-import { db, TABLES, type LocalValue } from '../data/db';
+import { db, TABLES, type LocalValue, type Quiz } from '../data/db';
 import { addDeck, deleteDeck, editDeck, listDecks } from '../data/decks';
 import { startQuiz } from '../data/quizzes';
 import { countPending, serverWins, syncAll, SyncError, type Send } from './sync';
@@ -60,7 +60,7 @@ test('a second device receives everything, in several parts', async () => {
       deck,
       Array.from({ length: 30 }, (_, i) => ({ zh: `${i}`, term: `t${i}` })),
     );
-    await startQuiz([deck]);
+    await startQuiz('es', [deck]);
     await syncAll(server.send);
     expect(await countPending()).toBe(0);
   });
@@ -167,12 +167,16 @@ test('three devices end up the same after random edits, deletes, and lost connec
         const action = random();
         if (action < 0.35) await syncAll(flaky).catch(() => {});
         else if (action < 0.5 || decks.length === 0) {
-          await addDeck({ name: `d${step}`, ...spanish });
+          await addDeck({ name: `d${step}`, ...spanish, lang: pick(['es', 'ja']) });
         } else if (action < 0.7) await addCards(pick(decks).id, [{ zh: '中', term: `t${step}` }]);
-        else if (action < 0.8) await editDeck(pick(decks).id, { name: `e${step}`, ...spanish });
-        else if (action < 0.85) await deleteDeck(pick(decks).id);
-        else if (action < 0.9) await startQuiz([pick(decks).id]);
-        else {
+        else if (action < 0.8) {
+          const deck = pick(decks);
+          await editDeck(deck.id, { name: `e${step}`, lang: deck.lang, showReading: false });
+        } else if (action < 0.85) await deleteDeck(pick(decks).id);
+        else if (action < 0.9) {
+          const deck = pick(decks);
+          await startQuiz(deck.lang, [deck.id]);
+        } else {
           const cards = await listCards(pick(decks).id);
           if (cards.length) await editCard(pick(cards).id, { zh: '改', term: `u${step}` });
         }
@@ -187,8 +191,7 @@ test('three devices end up the same after random edits, deletes, and lost connec
     }
     expect(content(last[1])).toEqual(content(last[0]));
     expect(content(last[2])).toEqual(content(last[0]));
-    expect((last[0].quiz as { endedAt?: number }[]).filter((q) => !q.endedAt).length).toBeLessThan(
-      2,
-    );
+    const open = (last[0].quiz as Quiz[]).filter((q) => !q.endedAt).map((q) => q.lang);
+    expect(open).toEqual([...new Set(open)]);
   }
 });

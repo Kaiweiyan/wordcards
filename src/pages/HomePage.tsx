@@ -1,23 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowRight, Plus, Settings } from 'lucide-react';
+import { Plus, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { DeckForm } from '../components/DeckForm';
-import { PickCard } from '../components/PickCard';
-import { StartDock } from '../components/StartDock';
+import { LanguageCard } from '../components/LanguageCard';
 import { addDeck, summarizeDecks, type DeckInput } from '../data/decks';
-import { getQuizState, type QuizState } from '../data/quizzes';
+import { getQuizStates } from '../data/quizzes';
 import { addSampleWords } from '../data/sampleWords';
-import { DEFAULT_HUE, findLanguage, languageName } from '../domain/languages';
 import { applyUpdate, useUpdateReady } from '../lib/appUpdate';
 import { isIOS, isStandalone } from '../lib/platform';
 import { useAction } from '../lib/useAction';
 import { useSyncStatus } from '../sync/controller';
 
-/** Languages, each opening its own decks. */
+/** Languages, each with its own decks and quiz. */
 export function HomePage() {
   const decks = useLiveQuery(summarizeDecks);
-  const quiz = useLiveQuery(getQuizState);
+  const quizzes = useLiveQuery(getQuizStates);
   const updateReady = useUpdateReady();
   const wrongKey = useSyncStatus().error === 'key';
   const navigate = useNavigate();
@@ -67,8 +65,6 @@ export function HomePage() {
         </p>
       )}
 
-      {quiz && quiz.step !== 'none' && <ContinueQuiz state={quiz} />}
-
       <section>
         <div className="section-head">
           <h2>語言</h2>
@@ -93,42 +89,18 @@ export function HomePage() {
         )}
         {error && <p role="alert">{error}</p>}
         <ul className="decks">
-          {languages.map((lang) => {
-            const own = decks!.filter((d) => d.lang === lang);
-            return (
-              <PickCard
-                key={lang}
-                name={languageName(lang)}
-                to={`/languages/${lang}`}
-                decks={own}
-                hue={findLanguage(lang)?.hue ?? DEFAULT_HUE}
-              >
-                {own.length} 個單字集，{own.reduce((sum, d) => sum + d.words, 0)} 個單字
-              </PickCard>
-            );
-          })}
+          {languages.map((lang) => (
+            <LanguageCard
+              key={lang}
+              lang={lang}
+              decks={decks!.filter((d) => d.lang === lang)}
+              quiz={quizzes?.get(lang)}
+            />
+          ))}
         </ul>
       </section>
 
-      {decks && decks.length > 0 && <StartDock decks={decks} />}
       {adding && <DeckForm onSave={add} onClose={() => setAdding(false)} />}
     </main>
-  );
-}
-
-function ContinueQuiz({ state }: { state: Exclude<QuizState, { step: 'none' }> }) {
-  return (
-    <Link className="continue" to="/quiz">
-      <span>
-        <strong>{state.step === 'finished' ? '查看本輪統計' : '繼續測驗'}</strong>
-        <span>
-          {state.step === 'waiting' && '等待其他裝置的資料'}
-          {state.step === 'finished' && `第 ${state.round.number} 輪已完成`}
-          {state.step === 'card' &&
-            `第 ${state.round.number} 輪，${state.index + 1} / ${state.round.cardIds.length}`}
-        </span>
-      </span>
-      <ArrowRight aria-hidden="true" />
-    </Link>
   );
 }

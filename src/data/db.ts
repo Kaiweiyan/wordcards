@@ -36,6 +36,8 @@ export interface Card extends SyncFields {
 }
 
 export interface Quiz extends SyncFields {
+  /** missing on quizzes from before 0.7.0; `quizzes.ts` works it out */
+  lang?: string;
   /** every word this quiz started with */
   cardIds: string[];
   startedAt: number;

@@ -1,4 +1,4 @@
-// The decks ticked for the next quiz. Kept while moving between languages, so they can be mixed.
+// The decks ticked for the next quiz. Kept while moving between pages.
 
 import { useSyncExternalStore } from 'react';
 
@@ -24,6 +24,7 @@ export function setPicked(deckIds: string[], on: boolean): void {
   listeners.forEach((l) => l());
 }
 
+/** Unticks everything, so tests do not affect each other. */
 export function clearPicked(): void {
   setPicked([...picked], false);
 }

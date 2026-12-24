@@ -24,12 +24,18 @@ const REVIEWABLE: Rating[] = [1, 2, 3];
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
 
-export function RoundStats({ state }: { state: Extract<QuizState, { step: 'finished' }> }) {
+interface Props {
+  state: Extract<QuizState, { step: 'finished' }>;
+  /** the language's page, where the quiz is left to */
+  home: string;
+}
+
+export function RoundStats({ state, home }: Props) {
   const { quiz, round, ratings } = state;
   const navigate = useNavigate();
   const { run, busy, error } = useAction();
   const levels = useLiveQuery(getReviewLevels);
-  const previous = useLiveQuery(() => getPreviousRatings(round), [round.id]);
+  const previous = useLiveQuery(async () => getPreviousRatings(round), [round.id]);
   const existing = useLiveQuery(async () => {
     const cards = await getLiveCards(quiz.cardIds);
     return new Set(cards.flatMap((c) => (c ? [c.id] : [])));
@@ -57,7 +63,7 @@ export function RoundStats({ state }: { state: Extract<QuizState, { step: 'finis
 
   return (
     <main className="page">
-      <PageHeader title={`第 ${round.number} 輪完成`} back="/">
+      <PageHeader title={`第 ${round.number} 輪完成`} back={home}>
         <button type="button" className="text-btn" onClick={undo} disabled={ratings.size === 0}>
           <Undo2 aria-hidden="true" />
           復原
@@ -141,7 +147,7 @@ export function RoundStats({ state }: { state: Extract<QuizState, { step: 'finis
             run(async () => {
               await endQuiz(quiz.id);
               void syncNow();
-              await navigate('/');
+              await navigate(home);
             })
           }
         >

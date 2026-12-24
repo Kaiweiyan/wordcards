@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Undo2 } from 'lucide-react';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { LangTag } from '../components/LangTag';
 import { PageHeader } from '../components/PageHeader';
 import { Pitch } from '../components/Pitch';
@@ -17,7 +17,10 @@ import { syncNow } from '../sync/controller';
 import { RoundStats } from './RoundStats';
 
 export function QuizPage() {
-  const state = useLiveQuery(getQuizState);
+  const { lang = '' } = useParams();
+  const home = `/languages/${lang}`;
+  // Dexie only watches every read of a function that is itself `async`.
+  const state = useLiveQuery(async () => getQuizState(lang), [lang]);
   const navigate = useNavigate();
   const unfinished =
     state?.step === 'finished' && !state.round.finishedAt ? state.round.id : undefined;
@@ -28,11 +31,11 @@ export function QuizPage() {
   }, [unfinished]);
 
   if (!state) return null;
-  if (state.step === 'none') return <Navigate to="/" replace />;
+  if (state.step === 'none') return <Navigate to={home} replace />;
   if (state.step === 'waiting') {
     return (
       <main className="page">
-        <PageHeader title="等待同步" back="/" />
+        <PageHeader title="等待同步" back={home} />
         <p>這個測驗的部分資料還在其他裝置上，同步完成後就能繼續。</p>
         <div className="toolbar">
           <button type="button" className="btn btn-primary" onClick={() => syncNow()}>
@@ -43,7 +46,7 @@ export function QuizPage() {
             className="btn"
             onClick={async () => {
               await endQuiz(state.quiz.id);
-              await navigate('/');
+              await navigate(home);
             }}
           >
             結束測驗
@@ -52,8 +55,9 @@ export function QuizPage() {
       </main>
     );
   }
-  if (state.step === 'finished') return <RoundStats key={state.round.id} state={state} />;
-  return <QuizCard state={state} />;
+  if (state.step === 'finished')
+    return <RoundStats key={state.round.id} state={state} home={home} />;
+  return <QuizCard state={state} home={home} />;
 }
 
 /**
@@ -68,7 +72,13 @@ function fit(text: string): CSSProperties {
   return { '--width': Math.max(width, 1) } as CSSProperties;
 }
 
-function QuizCard({ state }: { state: Extract<QuizState, { step: 'card' }> }) {
+interface QuizCardProps {
+  state: Extract<QuizState, { step: 'card' }>;
+  /** the language's page, where the quiz is left to */
+  home: string;
+}
+
+function QuizCard({ state, home }: QuizCardProps) {
   const { round, ratings, index, card } = state;
   const total = round.cardIds.length;
   const [revealed, setRevealed] = useState<string>();
@@ -111,7 +121,7 @@ function QuizCard({ state }: { state: Extract<QuizState, { step: 'card' }> }) {
   return (
     <main className="quiz">
       <header className="quiz-head">
-        <Link className="icon-btn" to="/" aria-label="離開測驗，之後可以繼續">
+        <Link className="icon-btn" to={home} aria-label="離開測驗，之後可以繼續">
           <ArrowLeft aria-hidden="true" />
         </Link>
         <h1>

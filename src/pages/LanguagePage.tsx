@@ -2,17 +2,20 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
+import { ContinueQuiz } from '../components/ContinueQuiz';
 import { DeckForm } from '../components/DeckForm';
 import { PageHeader } from '../components/PageHeader';
 import { PickCard } from '../components/PickCard';
 import { StartDock } from '../components/StartDock';
 import { addDeck, summarizeDecks } from '../data/decks';
+import { getQuizState } from '../data/quizzes';
 import { languageName } from '../domain/languages';
 import { setPicked, usePicked } from '../lib/picked';
 
 export function LanguagePage() {
   const { lang = '' } = useParams();
   const all = useLiveQuery(summarizeDecks);
+  const quiz = useLiveQuery(async () => getQuizState(lang), [lang]);
   const picked = usePicked();
   const [adding, setAdding] = useState(false);
   if (!all) return null;
@@ -23,6 +26,7 @@ export function LanguagePage() {
   return (
     <main className="page page-home">
       <PageHeader title={languageName(lang)} back="/" />
+      {quiz && quiz.step !== 'none' && <ContinueQuiz lang={lang} state={quiz} />}
       <section>
         <div className="section-head">
           <h2>單字集</h2>
@@ -48,13 +52,11 @@ export function LanguagePage() {
         {decks.length === 0 && <p className="empty">這個語言還沒有單字集。</p>}
         <ul className="decks">
           {decks.map((deck) => (
-            <PickCard key={deck.id} name={deck.name} to={`/decks/${deck.id}`} decks={[deck]}>
-              {deck.words} 個單字
-            </PickCard>
+            <PickCard key={deck.id} deck={deck} />
           ))}
         </ul>
       </section>
-      {all.length > 0 && <StartDock decks={all} />}
+      {decks.length > 0 && <StartDock lang={lang} decks={decks} quiz={quiz} />}
       {adding && <DeckForm lang={lang} onSave={addDeck} onClose={() => setAdding(false)} />}
     </main>
   );

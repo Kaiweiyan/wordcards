@@ -11,7 +11,7 @@ export const routes: RouteObject[] = [
   { path: '/languages/:lang', element: <LanguagePage /> },
   { path: '/decks/:deckId', element: <DeckPage /> },
   { path: '/decks/:deckId/import', element: <ImportPage /> },
-  { path: '/quiz', element: <QuizPage /> },
+  { path: '/languages/:lang/quiz', element: <QuizPage /> },
   { path: '/settings', element: <SettingsPage /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ];

@@ -56,7 +56,7 @@ const fields: Record<TableName, Record<string, (value: unknown) => boolean>> = (
       createdAt: time,
     },
     setting: { value: (v) => v !== undefined },
-    quiz: { cardIds: texts, startedAt: time, endedAt: optional(time) },
+    quiz: { lang: optional(text), cardIds: texts, startedAt: time, endedAt: optional(time) },
     round: {
       quizId: text,
       number: time,

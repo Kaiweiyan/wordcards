@@ -16,10 +16,39 @@ async function openQuizzes(): Promise<Quiz[]> {
   return quizzes.sort((a, b) => b.startedAt - a.startedAt || (a.id < b.id ? 1 : -1));
 }
 
-/** Two devices may each start a quiz while offline; the newest one stays (spec: 測驗規則). */
+/**
+ * Quizzes from before 0.7.0 do not say their language, so the first word decides. Undefined while
+ * none of the words have arrived from another device.
+ */
+async function langFromWords(quiz: Quiz): Promise<string | undefined> {
+  const step = 50;
+  for (let i = 0; i < quiz.cardIds.length; i += step) {
+    const cards = await db.card.bulkGet(quiz.cardIds.slice(i, i + step));
+    const deckIds = [...new Set(cards.flatMap((c) => (c ? [c.deckId] : [])))];
+    const deck = (await db.deck.bulkGet(deckIds)).find((d) => d);
+    if (deck) return deck.lang;
+  }
+  return undefined;
+}
+
+/** The open quizzes of each language, newest first. */
+async function quizzesByLang(): Promise<Map<string, Quiz[]>> {
+  const byLang = new Map<string, Quiz[]>();
+  for (const quiz of await openQuizzes()) {
+    const lang = quiz.lang ?? (await langFromWords(quiz));
+    if (lang) byLang.set(lang, [...(byLang.get(lang) ?? []), quiz]);
+  }
+  return byLang;
+}
+
+/**
+ * Two devices may each start a quiz in the same language while offline; the newest one stays
+ * (spec: 測驗規則).
+ */
 export async function endOlderQuizzes(): Promise<void> {
-  const [, ...older] = await openQuizzes();
-  for (const quiz of older) await endQuiz(quiz.id);
+  for (const [, ...older] of (await quizzesByLang()).values()) {
+    for (const quiz of older) await endQuiz(quiz.id);
+  }
 }
 
 export const endQuiz = (quizId: string) => changeRecord('quiz', quizId, { endedAt: Date.now() });
@@ -69,10 +98,20 @@ export type QuizState =
     }
   | { step: 'finished'; quiz: Quiz; round: Round; ratings: Ratings };
 
-/** Where the current quiz stands. Read-only, so screens can watch it. */
-export async function getQuizState(): Promise<QuizState> {
-  const [quiz] = await openQuizzes();
-  if (!quiz) return { step: 'none' };
+/** Where the quiz of a language stands. Read-only, so screens can watch it. */
+export async function getQuizState(lang: string): Promise<QuizState> {
+  const quiz = (await quizzesByLang()).get(lang)?.[0];
+  return quiz ? stateOf(quiz) : { step: 'none' };
+}
+
+/** Every language with an open quiz, and where that quiz stands. */
+export async function getQuizStates(): Promise<Map<string, QuizState>> {
+  const states = new Map<string, QuizState>();
+  for (const [lang, [quiz]] of await quizzesByLang()) states.set(lang, await stateOf(quiz));
+  return states;
+}
+
+async function stateOf(quiz: Quiz): Promise<QuizState> {
   const [round] = await roundsOf(quiz.id);
   if (!round) return { step: 'waiting', quiz };
   const ratings = await getRatings(round.id);
@@ -105,14 +144,17 @@ async function addRound(quizId: string, number: number, cardIds: string[]): Prom
   ]);
 }
 
-/** Starts a quiz and ends any other. Returns false when the decks hold no words. */
-export async function startQuiz(deckIds: string[]): Promise<boolean> {
+/**
+ * Starts a quiz with decks of this language and ends the one it had. Quizzes in other languages
+ * go on. Returns false when the decks hold no words.
+ */
+export async function startQuiz(lang: string, deckIds: string[]): Promise<boolean> {
   const cardIds = await wordsOf(deckIds);
   if (cardIds.length === 0) return false;
-  await db.transaction('rw', db.quiz, db.round, async () => {
-    for (const quiz of await openQuizzes()) await endQuiz(quiz.id);
+  await db.transaction('rw', db.quiz, db.round, db.card, db.deck, async () => {
+    for (const quiz of (await quizzesByLang()).get(lang) ?? []) await endQuiz(quiz.id);
     const id = crypto.randomUUID();
-    await putRecords('quiz', [{ id, cardIds, startedAt: Date.now() }]);
+    await putRecords('quiz', [{ id, lang, cardIds, startedAt: Date.now() }]);
     await addRound(id, 1, cardIds);
   });
   return true;

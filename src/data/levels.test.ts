@@ -18,16 +18,16 @@ async function deckOf(lang: string, ...terms: string[]) {
 }
 
 async function roundId() {
-  const state = await getQuizState();
+  const state = await getQuizState('es');
   if (state.step === 'none' || state.step === 'waiting') throw new Error(state.step);
   return state.round.id;
 }
 
 test('a word keeps its latest rating after the quiz, and undo returns to the one before', async () => {
   const { id, cards } = await deckOf('es', 'uno');
-  await startQuiz([id]);
+  await startQuiz('es', [id]);
   await rateCard(await roundId(), cards[0].id, 1);
-  const state = await getQuizState();
+  const state = await getQuizState('es');
   if (state.step !== 'finished') throw new Error(state.step);
   await startNextRound(state.round, [cards[0].id]);
   await rateCard(await roundId(), cards[0].id, 4);
@@ -43,7 +43,7 @@ test('the same word in another deck follows, other words and languages do not', 
   const a = await deckOf('es', 'cafe\u0301', 'papa');
   const b = await deckOf('es', 'Caf\u00e9', 'papá');
   const c = await deckOf('fr', 'caf\u00e9');
-  await startQuiz([a.id]);
+  await startQuiz('es', [a.id]);
   const round = await roundId();
   await rateCard(round, a.cards[0].id, 3);
   await rateCard(round, a.cards[1].id, 1);
@@ -65,7 +65,7 @@ test('the same word in another deck follows, other words and languages do not', 
 
 test('editing a word keeps its level, and rating it leaves the word itself untouched', async () => {
   const { id, cards } = await deckOf('es', 'uno');
-  await startQuiz([id]);
+  await startQuiz('es', [id]);
   const before = await db.card.get(cards[0].id);
   await rateCard(await roundId(), cards[0].id, 2);
   expect(await db.card.get(cards[0].id)).toEqual(before);
@@ -75,7 +75,7 @@ test('editing a word keeps its level, and rating it leaves the word itself untou
 
 test('restoring a backup from before levels existed fills them in', async () => {
   const { id, cards } = await deckOf('es', 'uno');
-  await startQuiz([id]);
+  await startQuiz('es', [id]);
   await rateCard(await roundId(), cards[0].id, 3);
   const old = JSON.parse(JSON.stringify(await createBackup()));
   delete old.data.level;

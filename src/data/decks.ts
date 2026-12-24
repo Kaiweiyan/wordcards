@@ -1,4 +1,5 @@
 import { countRatings, type Counts } from '../domain/stats';
+import { RATINGS } from '../domain/types';
 import { db, type Deck } from './db';
 import { getLevels } from './levels';
 import { changeRecord, putRecords } from './records';
@@ -45,3 +46,10 @@ export const editDeck = (id: string, input: DeckInput) =>
 
 /** Its words stay as they are: a word only counts while its deck is not deleted. */
 export const deleteDeck = (id: string) => changeRecord('deck', id, { deleted: 1 });
+
+/** The levels of several decks together. */
+export function sumLevels(decks: DeckSummary[]): Counts {
+  const levels: Counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (const deck of decks) for (const r of RATINGS) levels[r] += deck.levels[r];
+  return levels;
+}
