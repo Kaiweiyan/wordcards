@@ -17,6 +17,8 @@ export interface Deck extends SyncFields {
   name: string;
   lang: string;
   showReading: boolean;
+  /** the name of its folder; a folder is nothing more than the decks that share this name */
+  folder?: string;
   createdAt: number;
 }
 

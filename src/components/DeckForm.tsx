@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import type { Deck } from '../data/db';
-import type { DeckInput } from '../data/decks';
+import { foldersOf, type DeckInput } from '../data/decks';
 import { findLanguage, languages } from '../domain/languages';
 import { useAction } from '../lib/useAction';
 import { Dialog } from './Dialog';
@@ -9,6 +9,10 @@ interface Props {
   deck?: Deck;
   /** the language a new deck starts with */
   lang?: string;
+  /** the folder a new deck starts in */
+  folder?: string;
+  /** every deck, to offer the folders there are */
+  decks: Deck[];
   onSave: (input: DeckInput) => Promise<unknown>;
   onDelete?: () => void;
   onClose: () => void;
@@ -17,12 +21,16 @@ interface Props {
 export function DeckForm({
   deck,
   lang: startLang = languages[0].code,
+  folder: startFolder = '',
+  decks,
   onSave,
   onDelete,
   onClose,
 }: Props) {
   const [name, setName] = useState(deck?.name ?? '');
   const [lang, setLang] = useState(deck?.lang ?? startLang);
+  const [folder, setFolder] = useState(deck ? (deck.folder ?? '') : startFolder);
+  const folderListId = useId();
   const [showReading, setShowReading] = useState(
     deck?.showReading ?? findLanguage(startLang)?.showReading ?? false,
   );
@@ -32,7 +40,7 @@ export function DeckForm({
     e.preventDefault();
     if (!name.trim()) return;
     void run(async () => {
-      await onSave({ name, lang, showReading });
+      await onSave({ name, lang, showReading, folder });
       onClose();
     });
   }
@@ -65,6 +73,21 @@ export function DeckForm({
               </option>
             ))}
           </select>
+        </label>
+        <label className="field">
+          資料夾（選填）
+          <input
+            list={folderListId}
+            value={folder}
+            onChange={(e) => setFolder(e.target.value)}
+            placeholder="例如：一上"
+            autoComplete="off"
+          />
+          <datalist id={folderListId}>
+            {foldersOf(decks.filter((d) => d.lang === lang)).map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </label>
         <label className="check">
           <input

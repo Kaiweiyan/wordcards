@@ -358,3 +358,62 @@ test('weak words show their history and can be quizzed on their own', async () =
   await user.click(await screen.findByRole('button', { name: /dos/ }));
   expect(await screen.findByText('還沒有測驗紀錄')).toBeInTheDocument();
 });
+
+test('folders group decks, and ticking one ticks every deck in it', async () => {
+  for (const name of ['第一課', '第二課', '第三課']) {
+    const id = await addDeck({ name, lang: 'ja', showReading: true });
+    await addCards(id, [{ zh: name, term: name }]);
+  }
+  const { user, router } = open('/languages/ja');
+  await user.click(await screen.findByRole('button', { name: '新增資料夾' }));
+  // A name with characters that mean something in an address
+  await user.type(screen.getByLabelText('名稱'), '一上 1/2&?');
+  expect(screen.getByRole('button', { name: '儲存' })).toBeDisabled();
+  await user.click(screen.getByRole('checkbox', { name: '第一課' }));
+  await user.click(screen.getByRole('checkbox', { name: '第二課' }));
+  await user.click(screen.getByRole('button', { name: '儲存' }));
+
+  const folder = await screen.findByRole('link', { name: /一上/ });
+  expect(folder).toHaveTextContent('2 個單字集，2 個單字');
+  expect(screen.queryByRole('link', { name: /第一課/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /第三課/ })).toBeInTheDocument();
+
+  await user.click(screen.getByRole('checkbox', { name: /選取資料夾一上/ }));
+  expect(screen.getByText('2 個單字集，共 2 個單字')).toBeInTheDocument();
+  await user.click(folder);
+  await screen.findByRole('heading', { name: '一上 1/2&?' });
+  expect(screen.queryByRole('link', { name: /第三課/ })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '取消全選' }));
+  expect(screen.getByText('勾選要測驗的範圍')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '全選' }));
+  expect(screen.getByText('2 個單字集，共 2 個單字')).toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: '選取第二課' }));
+  await user.click(screen.getByRole('link', { name: '返回' }));
+  expect(await screen.findByRole('checkbox', { name: /選取資料夾一上/ })).toBePartiallyChecked();
+
+  // Decks lead back to their folder, and new ones start in it.
+  await user.click(screen.getByRole('link', { name: /一上/ }));
+  await user.click(await screen.findByRole('link', { name: /第一課/ }));
+  await user.click(await screen.findByRole('link', { name: '返回' }));
+  await user.click(await screen.findByRole('button', { name: '新增' }));
+  expect(screen.getByLabelText('資料夾（選填）')).toHaveValue('一上 1/2&?');
+  await user.click(screen.getByRole('button', { name: '取消' }));
+
+  await user.click(screen.getByRole('button', { name: '編輯資料夾' }));
+  await user.clear(screen.getByLabelText('名稱'));
+  await user.type(screen.getByLabelText('名稱'), '一下');
+  await user.click(screen.getByRole('button', { name: '儲存' }));
+  await screen.findByRole('heading', { name: '一下' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+  await user.click(await screen.findByRole('button', { name: '編輯資料夾' }));
+  await user.click(screen.getByRole('button', { name: '解散' }));
+  await user.click(screen.getByRole('button', { name: '解散資料夾' }));
+  await screen.findByRole('heading', { name: '日文' });
+  expect(await screen.findByRole('link', { name: /第一課/ })).toBeInTheDocument();
+  expect(router.state.location.search).toBe('');
+  expect(screen.queryByRole('checkbox', { name: /選取資料夾/ })).not.toBeInTheDocument();
+  expect((await listDecks()).map((d) => d.name).sort()).toEqual(
+    ['第一課', '第二課', '第三課'].sort(),
+  );
+});

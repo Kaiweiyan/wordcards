@@ -428,6 +428,7 @@ a {
 
 .section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
@@ -435,6 +436,7 @@ a {
 
 .section-head h2 {
   flex: 1;
+  white-space: nowrap;
 }
 
 .continue {
@@ -512,40 +514,81 @@ a {
   stroke: var(--accent);
 }
 
-.deck[data-threaded]:not(.language) .deck-card {
+.deck[data-threaded] .deck-card {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* A language card is tinted, so it reads as the divider in front of its decks. */
-.language {
-  --tint: light-dark(hsl(var(--hue) 60% 93%), hsl(var(--hue) 28% 19%));
+/* Languages and folders look like paper folders: a tab and a back sheet, with the front over it. */
+.folder {
+  --front: light-dark(hsl(var(--hue) 60% 93%), hsl(var(--hue) 28% 20%));
+  --back: light-dark(hsl(var(--hue) 45% 80%), hsl(var(--hue) 28% 32%));
+  position: relative;
+  display: flex;
+  padding-top: 1.125rem;
 }
 
-.language .deck-card {
-  background: var(--tint);
-}
-
-.language .deck-card a {
-  padding-left: 3.5rem;
-}
-
-.language .hole {
+.folder::before,
+.folder::after {
+  content: '';
   position: absolute;
-  inset: 0 auto 0 0;
+  left: 0;
+  background: var(--back);
 }
 
-.deck-quiz {
-  grid-column: 1 / -1;
-  font-weight: 700;
+.folder::before {
+  top: 0;
+  width: 6.5rem;
+  height: 1.25rem;
+  border-radius: 0.625rem 0.625rem 0 0;
+  /* The right edge of the tab slopes down. */
+  clip-path: polygon(0 0, calc(100% - 0.875rem) 0, 100% 100%, 0 100%);
 }
 
-.language .deck-name {
-  font-size: 1.5rem;
+.folder::after {
+  top: 0.625rem;
+  right: 0;
+  bottom: 0;
+  border-radius: 0 var(--round) var(--round) var(--round);
+}
+
+.folder-front {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border-radius: 0.5rem 0.5rem var(--round) var(--round);
+  background: var(--front);
+  box-shadow: 0 -1px 2px var(--shade);
+}
+
+.folder-tick {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.folder-tick input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+
+.folder .deck-name {
   color: light-dark(hsl(var(--hue) 65% 25%), hsl(var(--hue) 75% 88%));
 }
 
-.language .deck-meta {
+.folder .deck-meta {
   color: light-dark(hsl(var(--hue) 25% 30%), hsl(var(--hue) 25% 80%));
+}
+
+.folder-note {
+  grid-column: 1 / -1;
+  font-weight: 700;
 }
 
 .level-bar {
@@ -559,7 +602,8 @@ a {
   background: light-dark(rgb(19 38 42 / 0.14), rgb(232 240 238 / 0.18));
 }
 
-.deck-card a {
+.deck-card a,
+.folder-front > a {
   flex: 1;
   min-width: 0;
   display: grid;
@@ -568,6 +612,10 @@ a {
   gap: 0.25rem 0.5rem;
   padding: 0.875rem 0.875rem 0.875rem 0;
   border-radius: var(--round);
+}
+
+.folder-front > a:first-child {
+  padding-left: 1.25rem;
 }
 
 .deck-name {
@@ -816,6 +864,22 @@ a {
 .check small {
   display: block;
   color: var(--muted);
+}
+
+/* With many decks the list scrolls, so the buttons stay close. */
+.folder-decks {
+  display: grid;
+  gap: 0.375rem;
+  max-height: 17rem;
+  min-width: 0;
+  overflow-y: auto;
+  border: 0;
+  padding: 0;
+}
+
+.folder-decks legend {
+  padding: 0;
+  font-weight: 600;
 }
 
 .form-status {

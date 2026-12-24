@@ -11,10 +11,11 @@ import { PageHeader } from '../components/PageHeader';
 import { Pitch } from '../components/Pitch';
 import { addCards, deleteCard, editCard, listCards, searchCards } from '../data/cards';
 import type { Card } from '../data/db';
-import { deleteDeck, editDeck, getDeck } from '../data/decks';
+import { deleteDeck, editDeck, getDeck, listDecks } from '../data/decks';
 import { getLevels } from '../data/levels';
 import { countRatings } from '../domain/stats';
 import { ratingNames } from '../domain/types';
+import { folderPath } from '../lib/folderPath';
 import { useAction } from '../lib/useAction';
 
 type Open =
@@ -30,7 +31,12 @@ export function DeckPage() {
   const [open, setOpen] = useState<Open>();
   const data = useLiveQuery(async () => {
     const deck = await getDeck(deckId);
-    return { deck, cards: deck ? await listCards(deckId) : [], levels: await getLevels() };
+    return {
+      deck,
+      cards: deck ? await listCards(deckId) : [],
+      levels: await getLevels(),
+      decks: await listDecks(),
+    };
   }, [deckId]);
   const shown = useMemo(() => {
     const found = searchCards(data?.cards ?? [], query);
@@ -39,7 +45,7 @@ export function DeckPage() {
   }, [data, query, chosen]);
 
   if (!data) return null;
-  const { deck, cards, levels } = data;
+  const { deck, cards, levels, decks } = data;
   if (!deck) {
     return (
       <main className="page">
@@ -52,7 +58,7 @@ export function DeckPage() {
 
   return (
     <main className="page">
-      <PageHeader title={deck.name} back={`/languages/${deck.lang}`}>
+      <PageHeader title={deck.name} back={folderPath(deck.lang, deck.folder)}>
         <button
           type="button"
           className="icon-btn"
@@ -144,6 +150,7 @@ export function DeckPage() {
       {open?.type === 'edit-deck' && (
         <DeckForm
           deck={deck}
+          decks={decks}
           onSave={(input) => editDeck(deck.id, input)}
           onDelete={() => setOpen({ type: 'delete-deck' })}
           onClose={close}
@@ -158,7 +165,7 @@ export function DeckPage() {
           onConfirm={() =>
             run(async () => {
               await deleteDeck(deck.id);
-              await navigate(`/languages/${deck.lang}`, { replace: true });
+              await navigate(folderPath(deck.lang, deck.folder), { replace: true });
             })
           }
           onClose={close}

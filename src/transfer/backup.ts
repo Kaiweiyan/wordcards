@@ -43,7 +43,7 @@ const fields: Record<TableName, Record<string, (value: unknown) => boolean>> = (
   const texts = (v: unknown) => Array.isArray(v) && v.every(text);
   const optional = (check: (v: unknown) => boolean) => (v: unknown) => v === undefined || check(v);
   return {
-    deck: { name: text, lang: text, showReading: flag, createdAt: time },
+    deck: { name: text, lang: text, showReading: flag, folder: optional(text), createdAt: time },
     card: {
       deckId: text,
       zh: text,

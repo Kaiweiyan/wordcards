@@ -3,12 +3,15 @@ import { Plus, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { DeckForm } from '../components/DeckForm';
-import { LanguageCard } from '../components/LanguageCard';
+import { FolderTile } from '../components/FolderTile';
 import { addDeck, summarizeDecks, type DeckInput } from '../data/decks';
 import { getQuizStates } from '../data/quizzes';
 import { addSampleWords } from '../data/sampleWords';
+import { languageName } from '../domain/languages';
 import { applyUpdate, useUpdateReady } from '../lib/appUpdate';
+import { folderPath } from '../lib/folderPath';
 import { isIOS, isStandalone } from '../lib/platform';
+import { quizProgress } from '../lib/quizProgress';
 import { useAction } from '../lib/useAction';
 import { useSyncStatus } from '../sync/controller';
 
@@ -89,18 +92,23 @@ export function HomePage() {
         )}
         {error && <p role="alert">{error}</p>}
         <ul className="decks">
-          {languages.map((lang) => (
-            <LanguageCard
-              key={lang}
-              lang={lang}
-              decks={decks!.filter((d) => d.lang === lang)}
-              quiz={quizzes?.get(lang)}
-            />
-          ))}
+          {languages.map((lang) => {
+            const quiz = quizzes?.get(lang);
+            return (
+              <FolderTile
+                key={lang}
+                lang={lang}
+                name={languageName(lang)}
+                to={folderPath(lang)}
+                decks={decks!.filter((d) => d.lang === lang)}
+                note={quiz && `測驗：${quizProgress(quiz)}`}
+              />
+            );
+          })}
         </ul>
       </section>
 
-      {adding && <DeckForm onSave={add} onClose={() => setAdding(false)} />}
+      {adding && <DeckForm decks={decks ?? []} onSave={add} onClose={() => setAdding(false)} />}
     </main>
   );
 }

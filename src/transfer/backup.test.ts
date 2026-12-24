@@ -6,7 +6,7 @@ import { startQuiz } from '../data/quizzes';
 import { createBackup, previewRestore, readBackup, restoreBackup } from './backup';
 
 async function setUp() {
-  const deck = await addDeck({ name: '日文', lang: 'ja', showReading: true });
+  const deck = await addDeck({ name: '日文', lang: 'ja', showReading: true, folder: '一上' });
   await addCards(deck, [
     { zh: '貓', term: '猫', reading: 'ねこ', pos: '名詞', accent: '1', forms: ['a', ''] },
     { zh: '狗', term: '犬' },
